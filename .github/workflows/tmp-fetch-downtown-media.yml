@@ -24,22 +24,12 @@ jobs:
           curl -L --fail --retry 3 --connect-timeout 20 -o media/second-avenue-2009.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Second_Avenue_Nashville.jpg'
           curl -L --fail --retry 3 --connect-timeout 20 -o media/marathon-motor-works-2009.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Marathon_Motor_Works_1.jpg'
           curl -L --fail --retry 3 --connect-timeout 20 -o media/seigenthaler-bridge-2005.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Shelby_street_bridge_day.jpg'
-          file media/*
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          for p in Path('media').iterdir():
-              if not p.is_file():
-                  continue
-              if p.stat().st_size < 10000:
-                  raise SystemExit(f'{p}: unexpectedly small ({p.stat().st_size} bytes)')
-              try:
-                  with Image.open(p) as im:
-                      im.verify()
-              except Exception as e:
-                  raise SystemExit(f'{p}: not a valid image: {e}')
-          PY
-          sha256sum media/* > media/SHA256SUMS.txt
+          test "$(find media -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 9
+          for p in media/*.jpg; do
+            test "$(stat -c%s "$p")" -gt 10000
+            file "$p" | grep -q 'JPEG image data'
+          done
+          sha256sum media/*.jpg > media/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: downtown-nashville-cleared-media
