@@ -1,5 +1,8 @@
 name: Temporary Downtown Media Fetch
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - tmp/trolleydesk-downtown-media-20260828
@@ -24,12 +27,17 @@ jobs:
           file media/*
           python3 - <<'PY'
           from pathlib import Path
-          import imghdr
+          from PIL import Image
           for p in Path('media').iterdir():
+              if not p.is_file():
+                  continue
               if p.stat().st_size < 10000:
                   raise SystemExit(f'{p}: unexpectedly small ({p.stat().st_size} bytes)')
-              if imghdr.what(p) not in {'jpeg','png','webp'}:
-                  raise SystemExit(f'{p}: not a recognized image')
+              try:
+                  with Image.open(p) as im:
+                      im.verify()
+              except Exception as e:
+                  raise SystemExit(f'{p}: not a valid image: {e}')
           PY
           sha256sum media/* > media/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
