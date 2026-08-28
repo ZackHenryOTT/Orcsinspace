@@ -1,0 +1,38 @@
+name: Temporary Downtown Media Fetch
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - tmp/trolleydesk-downtown-media-20260828
+jobs:
+  fetch-media:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download cleared Downtown Nashville media
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p media
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/union-station-vintage.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Union_Station,_Nashville,_Tenn_(NBY_429357).jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/ryman-2005.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Rymanauditorium1.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/printers-alley-2008.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Printers_alley.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/tennessee-capitol-2009.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Tennessee_State_Capitol_March_2009.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/nashville-flood-2010-03.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Kaldari_Nashville_flood_03.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/nashville-flood-2010-08.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Kaldari_Nashville_flood_08.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/second-avenue-2009.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Second_Avenue_Nashville.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/marathon-motor-works-2009.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Marathon_Motor_Works_1.jpg'
+          curl -L --fail --retry 3 --connect-timeout 20 -o media/seigenthaler-bridge-2005.jpg 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Shelby_street_bridge_day.jpg'
+          test "$(find media -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 9
+          for p in media/*.jpg; do
+            test "$(stat -c%s "$p")" -gt 10000
+            file "$p" | grep -q 'JPEG image data'
+          done
+          sha256sum media/*.jpg > media/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downtown-nashville-cleared-media
+          path: media/
+          if-no-files-found: error
+          retention-days: 1
